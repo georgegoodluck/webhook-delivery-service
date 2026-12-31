@@ -9,5 +9,6 @@ export * from "./queue.ts";
 export * from "./rate-limit.ts";
 export * from "./retry.ts";
 export * from "./signing.ts";
+export * from "./sweep.ts";
 export * from "./targets.ts";
 export * from "./timeout.ts";
