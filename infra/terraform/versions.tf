@@ -12,7 +12,7 @@ terraform {
     }
   }
 
-  # Bucket and region are passed to `terraform init`, see docs/deploy.md.
+  # Bucket and region are passed to `terraform init` by infra/setup.sh.
   backend "s3" {
     key          = "webhook-delivery-service/terraform.tfstate"
     encrypt      = true
