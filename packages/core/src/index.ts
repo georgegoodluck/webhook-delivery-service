@@ -6,3 +6,4 @@ export * from "./ids.ts";
 export * from "./retry.ts";
 export * from "./signing.ts";
 export * from "./targets.ts";
+export * from "./timeout.ts";
