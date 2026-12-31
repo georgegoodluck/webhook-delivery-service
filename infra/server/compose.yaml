@@ -1,0 +1,65 @@
+# Runs on the server. deploy.sh writes .env next to this file.
+name: webhooks
+
+x-app: &app
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgres://webhooks:${DB_PASSWORD}@${DB_HOST}:5432/webhooks
+    DATABASE_CA_FILE: /etc/rds-ca.pem
+    REDIS_URL: redis://redis:6379
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    RECEIVER_BASE_URL: https://${HOST}
+  volumes: ["./rds-ca.pem:/etc/rds-ca.pem:ro"]
+  logging: &logging
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      HOST: ${HOST}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+    volumes: ["redis:/data"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  migrate:
+    <<: *app
+    image: ${REGISTRY}/webhook-delivery-service/api:${TAG}
+    restart: "no"
+    command: node migrate.mjs
+    profiles: [tools]
+
+  api:
+    <<: *app
+    image: ${REGISTRY}/webhook-delivery-service/api:${TAG}
+    depends_on: { redis: { condition: service_healthy } }
+
+  worker:
+    <<: *app
+    image: ${REGISTRY}/webhook-delivery-service/worker:${TAG}
+    stop_grace_period: 30s
+    depends_on: { redis: { condition: service_healthy } }
+
+  dashboard:
+    image: ${REGISTRY}/webhook-delivery-service/dashboard:${TAG}
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:4000
+    logging: *logging
+
+volumes:
+  caddy:
+  redis:
