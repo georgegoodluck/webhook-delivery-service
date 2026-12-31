@@ -15,24 +15,18 @@ worker keep no state, so moving them to ECS behind a load balancer needs no code
 
 ## Set up, once
 
-1. Create a bucket for the Terraform state, with a name of your own:
+1. Open [AWS CloudShell](https://eu-west-1.console.aws.amazon.com/cloudshell/home?region=eu-west-1),
+   a terminal in the AWS console that is already signed in, and run:
 
    ```sh
-   aws s3 mb s3://YOUR-STATE-BUCKET --region eu-west-1
-   aws s3api put-bucket-versioning --bucket YOUR-STATE-BUCKET \
-     --versioning-configuration Status=Enabled
+   git clone https://github.com/georgegoodluck/webhook-delivery-service
+   bash webhook-delivery-service/infra/setup.sh
    ```
 
-2. Review the plan, then create everything. RDS takes about ten minutes.
+2. Read the plan it prints, then type `yes`. The database takes about ten minutes. The script can
+   be run again at any time, for example after changing the Terraform files.
 
-   ```sh
-   cd infra/terraform
-   terraform init -backend-config="bucket=YOUR-STATE-BUCKET" -backend-config="region=eu-west-1"
-   terraform plan -out plan
-   terraform apply plan
-   ```
-
-3. Copy the four values of the `github_variables` output into the repository, under
+3. Copy the four values it prints into the repository, under
    **Settings > Secrets and variables > Actions > Variables**. They are not secret.
 
 4. Push to `main`, or re-run the latest CI run. The site answers at the `url` output.
@@ -42,8 +36,8 @@ Until step 3 is done, CI builds and tests but does not deploy.
 ## Your own domain
 
 Without a domain the site uses a free `sslip.io` name made from the server's address. To use yours,
-point its A record at the `server_ip` output, run `terraform apply -var domain=hooks.example.com`,
-update the `APP_URL` variable, and deploy again.
+point its A record at the server's address, run the script again with
+`TF_VAR_domain=hooks.example.com` in front (then and every later time), update the `APP_URL` variable, and deploy again.
 
 ## Operate
 
@@ -55,5 +49,11 @@ update the `APP_URL` variable, and deploy again.
 
 ## Remove everything
 
-Turn off `deletion_protection` in `database.tf`, run `terraform apply`, then `terraform destroy`. A
-final database snapshot is kept, and costs a little until you delete it.
+Set `deletion_protection` to `false` in `database.tf` and run the script again. Then, in the same
+CloudShell session, run this in `infra/terraform`:
+
+```sh
+TF_DATA_DIR=/tmp/webhook-delivery-service/data /tmp/webhook-delivery-service/bin/terraform destroy
+```
+
+A final database snapshot is kept, and costs a little until you delete it.
