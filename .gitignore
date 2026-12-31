@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+*.tsbuildinfo
+.env
+.env.local
+coverage
+.terraform
+*.tfstate*
+*.tfvars
+!*.tfvars.example
+next-env.d.ts
+infra/terraform/plan
